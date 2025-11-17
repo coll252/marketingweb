@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Fee Management</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.14/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            overflow: hidden; /* Hide scrollbar during splash screen */
+        }
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(to bottom, #4a90e2, #2e7ad2);
+            color: white;
+            padding: 1.5rem 0;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            overflow-y: auto;
+            z-index: 50; /* Ensure sidebar is above main content but below splash */
+        }
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            margin: 0.5rem 0;
+            border-radius: 0 25px 25px 0;
+            transition: background-color 0.3s ease, transform 0.2s ease, opacity 0.5s ease; /* Added opacity for animation */
+            opacity: 0; /* Hidden initially for animation */
+        }
+        .sidebar a:hover, .sidebar a.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+        .sidebar a.active {
+            background-color: rgba(255, 255, 255, 0.3);
+            font-weight: 600;
+        }
+        .sidebar a svg {
+            margin-right: 10px;
+        }
+        .content {
+            margin-left: 250px;
+            padding: 2rem;
+            transition: opacity 0.5s ease; /* For smooth transition after splash */
+            opacity: 0; /* Hidden initially */
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* shadow-md */
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0; /* border-gray-200 */
+        }
+        th {
+            background-color: #f8fafc; /* bg-gray-50 */
+            font-weight: 600;
+            color: #475569; /* text-slate-600 */
+            text-transform: uppercase;
+            font-size: 0.875rem; /* text-sm */
+        }
+        tr:hover {
+            background-color: #f0f8ff; /* light blue hover */
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #334155; /* slate-700 */
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e1; /* border-gray-300 */
+            border-radius: 0.5rem; /* rounded-lg */
+            margin-bottom: 1rem;
+            box-sizing: border-box;
+        }
+        .btn-primary {
+            background-color: #4a90e2;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #2e7ad2;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s ease;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        .btn-success {
+            background-color: #22c55e;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s ease;
+        }
+        .btn-success:hover {
+            background-color: #16a34a;
+        }
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1000; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border-radius: 0.75rem;
+            width: 80%;
+            max-width: 500px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .message-box {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #4CAF50; /* Green */
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        .message-box.error {
+            background-color: #f44336; /* Red */
+        }
+
+        /* Student Status Colors */
+        .status-arrears {
+            background-color: #fee2e2; /* Red-100 */
+            color: #ef4444; /* Red-500 */
+        }
+        .status-credit {
+            background-color: #e0f2fe; /* Blue-100 */
+            color: #3b82f6; /* Blue-500 */
+        }
+        .status-clear {
+            /* Default background, no specific color */
+        }
+
+        /* Splash Screen Styles */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #6dd5ed, #2193b0); /* Subtle gradient */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            color: white;
+            overflow: hidden;
+            opacity: 1;
+            transition: opacity 1s ease-out;
+        }
+
+        #splash-screen.hidden {
+            opacity: 0;
+            pointer-events: none; /* Allows clicks to pass through once hidden */
+        }
+
+        .splash-logo {
+            width: 120px;
+            height: 120px;
+            opacity: 0; /* Hidden initially */
+            animation: fadeIn 1s ease-out forwards, bounce 0.5s 1.2s ease-out; /* Fade in, then bounce */
+            margin-bottom: 20px;
+        }
+
+        .splash-tagline {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 40px;
+            overflow: hidden; /* For typewriter effect */
+            white-space: nowrap;
+            border-right: 0.15em solid white; /* Typing cursor */
+            width: 0; /* Hidden initially */
+            animation: slideInFromBottom 1s ease-out 0.8s forwards, typewriter 2s steps(25) 1.8s forwards, blinkCaret 0.75s step-end infinite 3.8s;
+        }
+
+        .splash-login-btn {
+            background-color: #fca311; /* Orange */
+            color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 0.75rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+            opacity: 0; /* Hidden initially */
+            animation: fadeIn 1s ease-out 2.5s forwards, pulse 1.5s infinite 3.5s;
+        }
+
+        /* Keyframe Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-15px); }
+            60% { transform: translateY(-7px); }
+        }
+
+        @keyframes slideInFromBottom {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes typewriter {
+            from { width: 0 }
+            to { width: 100% }
+        }
+
+        @keyframes blinkCaret {
+            from, to { border-color: transparent }
+            50% { border-color: white }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(252, 163, 17, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(252, 163, 17, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(252, 163, 17, 0); }
+        }
+
+        /* School Logo SVG */
+        .school-logo-svg {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <div class="splash-logo">
+            <!-- School Icon SVG - Simplified for robustness -->
+            <svg class="school-logo-svg" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 3L2 12H5V20H19V12H22L12 3ZM12 5.69L18.39 12H16V18H8V12H5.61L12 5.69Z"/>
+                <path d="M10 10H14V14H10V10Z" fill="white"/>
+            </svg>
+        </div>
+        <div class="splash-tagline">Welcome to School Fee Management System</div>
+        <button class="splash-login-btn">Login</button>
+    </div>
+
+    <div class="sidebar">
+        <div class="text-2xl font-bold text-center mb-10">Fee Manager</div>
+        <nav>
+            <a href="#" id="nav-dashboard" class="active">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2 2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                Dashboard
+            </a>
+            <a href="#" id="nav-student-records">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simplified 'users' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7A4 4 0 1112 3a4 4 0 014 4zM12 14c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z" />
+                </svg>
+                Student Records
+            </a>
+            <a href="#" id="nav-term-fee-payment">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simpler 'credit-card' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Term Fee Payment
+            </a>
+            <a href="#" id="nav-remedial-fee-payment">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simpler 'credit-card' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Remedial Fee Payment
+            </a>
+            <a href="#" id="nav-update-term-fee">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simpler 'pencil' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L15.232 5.232z" />
+                </svg>
+                Update Term Fee
+            </a>
+            <a href="#" id="nav-update-remedial-fee">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simpler 'pencil' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L15.232 5.232z" />
+                </svg>
+                Update Remedial Fee
+            </a>
+            <a href="#" id="nav-class-reports">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simpler 'chart-bar' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zM17 19v-2a2 2 0 00-2-2h-2a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2zM21 19v-4a2 2 0 00-2-2h-2a2 2 0 00-2 2v4a2 2 0 002 2h2a2 2 0 002-2z" />
+                </svg>
+                Class Reports
+            </a>
+            <a href="#" id="nav-student-fee-status">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simpler 'document-text' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Student Fee Status
+            </a>
+            <a href="#" id="nav-reports">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Simpler 'receipt' icon -->
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 9V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4m0 6v4a2 2 0 002 2h4a2 2 0 002-2v-4M7 9h10a2 2 0 012 2v4a2 2 0 01-2 2H7a2 2 0 01-2-2v-4a2 2 0 012-2z" />
+                </svg>
+                Payment History
+            </a>
+        </nav>
+    </div>
+
+    <div class="content">
+        <!-- Message Box for notifications -->
+        <div id="messageBox" class="message-box"></div>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard-section" class="page-section">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Dashboard</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <div class="card bg-gradient-to-br from-blue-500 to-blue-700 text-white">
+                    <h2 class="text-xl font-semibold mb-2">Total Students</h2>
+                    <p id="dashboard-total-students" class="text-4xl font-bold">0</p>
+                </div>
+                <div class="card bg-gradient-to-br from-green-500 to-green-700 text-white">
+                    <h2 class="text-xl font-semibold mb-2">Total Paid Fees</h2>
+                    <p id="dashboard-total-paid" class="text-4xl font-bold">KES 0.00</p>
+                </div>
+                <div class="card bg-gradient-to-br from-purple-500 to-purple-700 text-white">
+                    <h2 class="text-xl font-semibold mb-2">Outstanding Term Fees</h2>
+                    <p id="dashboard-outstanding-term" class="text-4xl font-bold">KES 0.00</p>
+                </div>
+                <div class="card bg-gradient-to-br from-orange-500 to-orange-700 text-white">
+                    <h2 class="text-xl font-semibold mb-2">Outstanding Remedial Fees</h2>
+                    <p id="dashboard-outstanding-remedial" class="text-4xl font-bold">KES 0.00</p>
+                </div>
+                <div class="card bg-gradient-to-br from-yellow-500 to-yellow-700 text-white">
+                    <h2 class="text-xl font-semibold mb-2">Total Credit Balance</h2>
+                    <p id="dashboard-total-credit" class="text-4xl font-bold">KES 0.00</p>
+                </div>
+                <div class="card bg-gradient-to-br from-red-500 to-red-700 text-white md:col-span-2 xl:col-span-3">
+                    <h2 class="text-xl font-semibold mb-2">Net Outstanding Fees (Debt - Credit)</h2>
+                    <p id="dashboard-outstanding-overall" class="text-4xl font-bold">KES 0.00</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Student Records Section -->
+        <section id="student-records-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Student Records</h1>
+
+            <!-- Add Student Form -->
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Add New Student</h2>
+                <form id="add-student-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="form-group">
+                        <label for="admission_number">Admission Number</label>
+                        <input type="text" id="admission_number" name="admission_number" required class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="full_name">Full Name</label>
+                        <input type="text" id="full_name" name="full_name" required class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="class">Class</label>
+                        <input type="text" id="class" name="class" required class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" name="gender" required class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="guardian_name">Guardian Name</label>
+                        <input type="text" id="guardian_name" name="guardian_name" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="contact">Contact</label>
+                        <input type="text" id="contact" name="contact" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="student_term">Current Term</label>
+                        <select id="student_term" name="term" required class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Term</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="student_year">Current Year</label>
+                        <input type="number" id="student_year" name="year" required min="2000" max="2100" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="md:col-span-2">
+                        <button type="submit" class="btn-primary w-full">Add Student</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Student List and Search/Filter -->
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Student List</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <input type="text" id="search-student-admission" placeholder="Search by Admission No." class="form-control focus:ring-blue-500 focus:border-blue-500 rounded-lg">
+                    <input type="text" id="search-student-name" placeholder="Search by Name" class="form-control focus:ring-blue-500 focus:border-blue-500 rounded-lg">
+                    <select id="filter-student-class" class="form-control focus:ring-blue-500 focus:border-blue-500 rounded-lg">
+                        <option value="">Filter by Class</option>
+                        <!-- Options will be populated dynamically -->
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table id="students-table" class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th>Admission No.</th>
+                                <th>Full Name</th>
+                                <th>Class</th>
+                                <th>Gender</th>
+                                <th>Guardian</th>
+                                <th>Contact</th>
+                                <th>Current Term</th>
+                                <th>Current Year</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="students-table-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Student rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Term Fee Payment Section -->
+        <section id="term-fee-payment-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Term Fee Payment</h1>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Process Term Fee Payment</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="form-group">
+                        <label for="term-payment-admission-no">Admission Number</label>
+                        <input type="text" id="term-payment-admission-no" placeholder="Enter Admission No." class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="term-payment-term">Term</label>
+                        <select id="term-payment-term" class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Term</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="term-payment-year">Year</label>
+                        <input type="number" id="term-payment-year" placeholder="Enter Year" min="2000" max="2100" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="md:col-span-3 text-right">
+                        <button id="search-term-fee-btn" class="btn-primary">Search Student Fees</button>
+                    </div>
+                </div>
+
+                <div id="term-fee-details" class="hidden mt-6 p-4 border border-gray-200 rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-semibold mb-2">Student Fee Summary (<span id="term-fee-student-name"></span>)</h3>
+                    <p><strong>Admission No:</strong> <span id="term-fee-admission-display"></span></p>
+                    <p><strong>Class:</strong> <span id="term-fee-student-class"></span></p>
+                    <p><strong>Term:</strong> <span id="term-fee-display-term"></span></p>
+                    <p><strong>Year:</strong> <span id="term-fee-display-year"></span></p>
+                    <p><strong>Base Fee:</strong> KES <span id="term-fee-base-fee">0.00</span></p>
+                    <p><strong>Balance Carried Forward (Debt):</strong> KES <span id="term-fee-carried-forward">0.00</span></p>
+                    <p><strong>Credit Carried Forward (Overpayment):</strong> KES <span id="term-fee-credit-balance">0.00</span></p>
+                    <p class="text-lg font-bold"><strong>Total Due:</strong> KES <span id="term-fee-total-due">0.00</span></p>
+                    <p><strong>Paid Amount:</strong> KES <span id="term-fee-paid-amount">0.00</span></p>
+                    <p class="text-xl font-bold text-red-600"><strong>Outstanding Balance:</strong> KES <span id="term-fee-outstanding-balance">0.00</span></p>
+
+                    <form id="process-term-payment-form" class="mt-4">
+                        <div class="form-group">
+                            <label for="term-payment-amount">Amount to Pay</label>
+                            <input type="number" id="term-payment-amount" step="0.01" min="0.01" required class="focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <button type="submit" class="btn-success w-full">Process Term Payment</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Remedial Fee Payment Section -->
+        <section id="remedial-fee-payment-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Remedial Fee Payment</h1>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Process Remedial Fee Payment</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="form-group">
+                        <label for="remedial-payment-admission-no">Admission Number</label>
+                        <input type="text" id="remedial-payment-admission-no" placeholder="Enter Admission No." class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="remedial-payment-term">Term</label>
+                        <select id="remedial-payment-term" class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Term</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="remedial-payment-year">Year</label>
+                        <input type="number" id="remedial-payment-year" placeholder="Enter Year" min="2000" max="2100" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="md:col-span-3 text-right">
+                        <button id="search-remedial-fee-btn" class="btn-primary">Search Student Fees</button>
+                    </div>
+                </div>
+
+                <div id="remedial-fee-details" class="hidden mt-6 p-4 border border-gray-200 rounded-lg bg-gray-50">
+                    <h3 class="text-xl font-semibold mb-2">Student Fee Summary (<span id="remedial-fee-student-name"></span>)</h3>
+                    <p><strong>Admission No:</strong> <span id="remedial-fee-admission-display"></span></p>
+                    <p><strong>Class:</strong> <span id="remedial-fee-student-class"></span></p>
+                    <p><strong>Term:</strong> <span id="remedial-fee-display-term"></span></p>
+                    <p><strong>Year:</strong> <span id="remedial-fee-display-year"></span></p>
+                    <p><strong>Base Fee:</strong> KES <span id="remedial-fee-base-fee">0.00</span></p>
+                    <p><strong>Balance Carried Forward (Debt):</strong> KES <span id="remedial-fee-carried-forward">0.00</span></p>
+                    <p><strong>Credit Carried Forward (Overpayment):</strong> KES <span id="remedial-fee-credit-balance">0.00</span></p>
+                    <p class="text-lg font-bold"><strong>Total Due:</strong> KES <span id="remedial-fee-total-due">0.00</span></p>
+                    <p><strong>Paid Amount:</strong> KES <span id="remedial-fee-paid-amount">0.00</span></p>
+                    <p class="text-xl font-bold text-red-600"><strong>Outstanding Balance:</strong> KES <span id="remedial-fee-outstanding-balance">0.00</span></p>
+
+                    <form id="process-remedial-payment-form" class="mt-4">
+                        <div class="form-group">
+                            <label for="remedial-payment-amount">Amount to Pay</label>
+                            <input type="number" id="remedial-payment-amount" step="0.01" min="0.01" required class="focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <button type="submit" class="btn-success w-full">Process Remedial Payment</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Update Term Fee Section -->
+        <section id="update-term-fee-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Update Term Fee</h1>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Set/Update Base Term Fee</h2>
+                <form id="update-term-fee-form">
+                    <div class="form-group">
+                        <label for="update-term-fee-term">Term</label>
+                        <select id="update-term-fee-term" required class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Term</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-term-fee-year">Year</label>
+                        <input type="number" id="update-term-fee-year" required min="2000" max="2100" placeholder="e.g., 2024" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="update-term-fee-amount">Amount (KES)</label>
+                        <input type="number" id="update-term-fee-amount" step="0.01" min="0" required placeholder="e.g., 50000.00" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <button type="submit" class="btn-primary w-full">Update Term Fee</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Update Remedial Fee Section -->
+        <section id="update-remedial-fee-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Update Remedial Fee</h1>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Set/Update Base Remedial Fee</h2>
+                <form id="update-remedial-fee-form">
+                    <div class="form-group">
+                        <label for="update-remedial-fee-term">Term</label>
+                        <select id="update-remedial-fee-term" required class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Term</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-remedial-fee-year">Year</label>
+                        <input type="number" id="update-remedial-fee-year" required min="2000" max="2100" placeholder="e.g., 2024" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="update-remedial-fee-amount">Amount (KES)</label>
+                        <input type="number" id="update-remedial-fee-amount" step="0.01" min="0" required placeholder="e.g., 10000.00" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <button type="submit" class="btn-primary w-full">Update Remedial Fee</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Class Reports Section (NEW) -->
+        <section id="class-reports-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Class Reports & Ranking</h1>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Class Fee Summary</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div class="form-group">
+                        <label for="class-report-term">Term</label>
+                        <select id="class-report-term" required class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Term</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="class-report-year">Year</label>
+                        <input type="number" id="class-report-year" required min="2000" max="2100" placeholder="e.g., 2024" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="md:col-span-2 text-right">
+                        <button id="generate-class-report-btn" class="btn-primary">Generate Class Report</button>
+                    </div>
+                </div>
+
+                <div id="class-report-results" class="hidden mt-6">
+                    <h3 class="text-xl font-semibold mb-2">Summary for <span id="class-report-display-term"></span>, <span id="class-report-display-year"></span></h3>
+                    <div class="table-container mb-8">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th>Class</th>
+                                    <th>Total Due</th>
+                                    <th>Total Paid</th>
+                                    <th>Total Outstanding</th>
+                                    <th>Total Credit</th>
+                                    <th>Net Outstanding</th>
+                                    <th>Payment Performance (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="class-summary-table-body">
+                                <!-- Class summary rows will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 class="text-xl font-semibold mb-2">Class Payment Performance Ranking</h3>
+                    <div class="table-container">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Class</th>
+                                    <th>Payment Performance (%)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="class-ranking-table-body">
+                                <!-- Class ranking rows will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <button id="download-class-report-btn" class="btn-success mt-4">Download Class Report (PDF)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Student Fee Status Section (NEW) -->
+        <section id="student-fee-status-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Student Fee Status Report</h1>
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Filter Student Status</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="form-group">
+                        <label for="status-report-term">Term</label>
+                        <select id="status-report-term" required class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Select Term</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="status-report-year">Year</labeL>
+                        <input type="number" id="status-report-year" required min="2000" max="2100" placeholder="e.g., 2024" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="status-report-admission-no">Admission Number (Optional)</label>
+                        <input type="text" id="status-report-admission-no" placeholder="Enter Admission No." class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="status-report-name">Student Name (Optional)</label>
+                        <input type="text" id="status-report-name" placeholder="Enter Name" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="status-report-class">Class (Optional)</label>
+                        <select id="status-report-class" class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">All Classes</option>
+                            <!-- Options will be populated dynamically -->
+                        </select>
+                    </div>
+                    <div class="md:col-span-3 text-right">
+                        <button id="generate-student-status-btn" class="btn-primary">Generate Status Report</button>
+                    </div>
+                </div>
+
+                <div id="student-status-results" class="hidden mt-6">
+                    <h3 class="text-xl font-semibold mb-2">Student Payment Status for <span id="status-display-term"></span>, <span id="status-display-year"></span></h3>
+                    <div class="table-container">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th>Admission No.</th>
+                                    <th>Full Name</th>
+                                    <th>Class</th>
+                                    <th>Total Outstanding</th>
+                                    <th>Total Credit</th>
+                                    <th>Payment Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-status-table-body">
+                                <!-- Student status rows will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-4 p-3 rounded-lg shadow-inner bg-gray-100">
+                        <p class="font-semibold text-gray-700 mb-2">Legend:</p>
+                        <div class="flex items-center mb-1">
+                            <span class="inline-block w-4 h-4 rounded-full bg-red-500 mr-2"></span> <span class="text-red-700">Arrears (Outstanding Balance > 0)</span>
+                        </div>
+                        <div class="flex items-center mb-1">
+                            <span class="inline-block w-4 h-4 rounded-full bg-blue-500 mr-2"></span> <span class="text-blue-700">Credit (Outstanding Balance = 0, Credit Balance > 0)</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="inline-block w-4 h-4 rounded-full bg-white border border-gray-300 mr-2"></span> <span class="text-gray-700">Completed Payments (Outstanding Balance = 0, Credit Balance = 0)</span>
+                        </div>
+                    </div>
+                    <button id="download-student-status-btn" class="btn-success mt-4">Download Student Status (PDF)</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Payment History Section (Existing Reports) -->
+        <section id="reports-section" class="page-section hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6">Payment History</h1>
+
+            <div class="card">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Student Payment History</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="form-group">
+                        <label for="report-admission-no">Admission Number</label>
+                        <input type="text" id="report-admission-no" placeholder="Enter Admission No." class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="form-group">
+                        <label for="report-term">Term (Optional)</label>
+                        <select id="report-term" class="focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">All Terms</option>
+                            <option value="Term 1">Term 1</option>
+                            <option value="Term 2">Term 2</option>
+                            <option value="Term 3">Term 3</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="report-year">Year (Optional)</label>
+                        <input type="number" id="report-year" placeholder="e.g., 2024" min="2000" max="2100" class="focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="md:col-span-3 text-right">
+                        <button id="generate-report-btn" class="btn-primary">Generate Report</button>
+                    </div>
+                </div>
+
+                <div id="report-results" class="hidden mt-6">
+                    <h3 class="text-xl font-semibold mb-2">Payment History for <span id="report-student-name"></span> (<span id="report-student-admission"></span>)</h3>
+                    <div class="table-container">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th>Payment ID</th>
+                                    <th>Fee Type</th>
+                                    <th>Amount Paid</th>
+                                    <th>Payment Date</th>
+                                    <th>Term</th>
+                                    <th>Year</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payment-history-table-body">
+                                
+                            </tbody>
+                        </table>
+                    </div>
+                    <button id="download-payment-receipt-btn" class="btn-success mt-4">Download Payment Receipt (PDF)</button>
+                    <button id="download-fee-summary-btn" class="btn-success mt-4 ml-2">Download Fee Summary (PDF)</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Edit Student Modal -->
+    <div id="editStudentModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button">&times;</span>
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Edit Student</h2>
+            <form id="edit-student-form">
+                <div class="form-group">
+                    <label for="edit_admission_number">Admission Number</label>
+                    <input type="text" id="edit_admission_number" name="admission_number" readonly class="bg-gray-100 cursor-not-allowed">
+                </div>
+                <div class="form-group">
+                    <label for="edit_full_name">Full Name</label>
+                    <input type="text" id="edit_full_name" name="full_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit_class">Class</label>
+                    <input type="text" id="edit_class" name="class" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit_gender">Gender</label>
+                    <select id="edit_gender" name="gender" required>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit_guardian_name">Guardian Name</label>
+                    <input type="text" id="edit_guardian_name" name="guardian_name">
+                </div>
+                <div class="form-group">
+                    <label for="edit_contact">Contact</label>
+                    <input type="text" id="edit_contact" name="contact">
+                </div>
+                <div class="form-group">
+                    <label for="edit_student_term">Current Term</label>
+                    <select id="edit_student_term" name="term" required>
+                        <option value="Term 1">Term 1</option>
+                        <option value="Term 2">Term 2</option>
+                        <option value="Term 3">Term 3</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit_student_year">Current Year</label>
+                    <input type="number" id="edit_student_year" name="year" required min="2000" max="2100">
+                </div>
+                <button type="submit" class="btn-primary w-full">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api'; 
+
+        // --- Utility Functions ---
+        function showMessage(message, type = 'success') {
+            const msgBox = document.getElementById('messageBox');
+            msgBox.textContent = message;
+            msgBox.className = `message-box ${type}`;
+            msgBox.style.display = 'block';
+            setTimeout(() => {
+                msgBox.style.display = 'none';
+            }, 3000);
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(amount);
+        }
+
+        // --- Splash Screen & Animation Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const splashScreen = document.getElementById('splash-screen');
+            const content = document.querySelector('.content');
+            const sidebarLinks = document.querySelectorAll('.sidebar a');
+            const splashLogo = document.querySelector('.splash-logo');
+            const splashTagline = document.querySelector('.splash-tagline');
+            const splashLoginBtn = document.querySelector('.splash-login-btn');
+
+            // Sequence animations
+            setTimeout(() => {
+                splashLogo.style.opacity = 1;
+            }, 100); // Start logo fade in
+
+            setTimeout(() => {
+                splashTagline.style.width = '100%'; // Trigger typewriter effect
+            }, 1800); // After logo bounce
+
+            setTimeout(() => {
+                splashLoginBtn.style.opacity = 1; // Fade in login button
+            }, 2500);
+
+            setTimeout(() => {
+                sidebarLinks.forEach((link, index) => {
+                    setTimeout(() => {
+                        link.style.opacity = 1; // Fade in sidebar links one by one
+                    }, index * 100);
+                });
+            }, 3000); // After login button fades in
+
+            setTimeout(() => {
+                splashScreen.classList.add('hidden'); // Fade out splash screen
+                content.style.opacity = 1; // Fade in main content
+                document.body.style.overflow = 'auto'; // Re-enable scrolling
+                showSection('dashboard-section'); // Show dashboard after splash
+            }, 4500); // Total animation duration
+        });
+
+
+        // --- Navigation Logic ---
+        const navLinks = document.querySelectorAll('.sidebar a');
+        const pageSections = document.querySelectorAll('.page-section');
+
+        function showSection(sectionId) {
+            pageSections.forEach(section => {
+                section.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+            });
+            document.getElementById(`nav-${sectionId.replace('-section', '')}`).classList.add('active');
+
+            // Trigger specific loads when sections are shown
+            if (sectionId === 'dashboard-section') {
+                loadDashboardSummary();
+            } else if (sectionId === 'student-records-section') {
+                loadStudents();
+            } else if (sectionId === 'class-reports-section') {
+                // No specific load needed on initial show, but filters will trigger fetch
+            } else if (sectionId === 'student-fee-status-section') {
+                populateClassFilter(allStudents, 'status-report-class'); // Populate class filter for status report
+            }
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = link.id.replace('nav-', '') + '-section';
+                showSection(sectionId);
+            });
+        });
+
+        // --- Dashboard Functions ---
+        async function loadDashboardSummary() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/dashboard-summary`);
+                const data = await response.json();
+                if (response.ok) {
+                    document.getElementById('dashboard-total-students').textContent = data.totalStudents;
+                    document.getElementById('dashboard-total-paid').textContent = formatCurrency(data.totalPaidOverall);
+                    document.getElementById('dashboard-outstanding-term').textContent = formatCurrency(data.totalOutstandingTermFees);
+                    document.getElementById('dashboard-outstanding-remedial').textContent = formatCurrency(data.totalOutstandingRemedialFees);
+                    document.getElementById('dashboard-total-credit').textContent = formatCurrency(data.totalCreditOverall);
+                    // Net outstanding is total outstanding minus total credit
+                    const netOutstanding = parseFloat(data.totalOutstandingOverall) - parseFloat(data.totalCreditOverall);
+                    document.getElementById('dashboard-outstanding-overall').textContent = formatCurrency(netOutstanding);
+                } else {
+                    showMessage(`Error loading dashboard: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                console.error('Error loading dashboard summary:', error);
+                showMessage('Failed to load dashboard summary.', 'error');
+            }
+        }
+
+        // --- Student Records Functions ---
+        const addStudentForm = document.getElementById('add-student-form');
+        const studentsTableBody = document.getElementById('students-table-body');
+        const searchStudentAdmission = document.getElementById('search-student-admission');
+        const searchStudentName = document.getElementById('search-student-name');
+        const filterStudentClass = document.getElementById('filter-student-class');
+
+        let allStudents = []; // Cache for filtering
+
+        async function loadStudents() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/students`);
+                const data = await response.json();
+                if (response.ok) {
+                    allStudents = data; // Store all students for filtering
+                    renderStudents(allStudents);
+                    populateClassFilter(allStudents, 'filter-student-class'); // Populate filter for student records
+                    populateClassFilter(allStudents, 'status-report-class'); // Also populate for student status report
+                } else {
+                    showMessage(`Error loading students: ${data.message}`, 'error');
+                    allStudents = []; // Ensure it's reset to empty array on error
+                }
+            } catch (error) {
+                console.error('Error loading students:', error);
+                showMessage('Failed to load student records.', 'error');
+                allStudents = []; // Ensure it's reset to empty array on error
+            }
+        }
+
+        function renderStudents(studentsToRender) {
+            studentsTableBody.innerHTML = '';
+            if (studentsToRender.length === 0) {
+                studentsTableBody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-gray-500">No students found.</td></tr>';
+                return;
+            }
+            studentsToRender.forEach(student => {
+                const row = studentsTableBody.insertRow();
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">${student.admission_number}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.full_name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.class}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.gender}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.guardian_name || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.contact || '-'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.term}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">${student.year}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <button class="btn-primary text-sm px-3 py-1 mr-2 edit-student-btn" data-admission="${student.admission_number}">Edit</button>
+                        <button class="btn-danger text-sm px-3 py-1 delete-student-btn" data-admission="${student.admission_number}">Delete</button>
+                    </td>
+                `;
+            });
+            addStudentActionListeners();
+        }
+
+        function populateClassFilter(students, elementId) {
+            const classes = [...new Set(students.map(s => s.class))].sort();
+            const selectElement = document.getElementById(elementId);
+            selectElement.innerHTML = '<option value="">All Classes</option>'; // Changed to "All Classes" for filters
+            classes.forEach(cls => {
+                const option = document.createElement('option');
+                option.value = cls;
+                option.textContent = cls;
+                selectElement.appendChild(option);
+            });
+        }
+
+        function filterStudents() {
+            const admissionQuery = searchStudentAdmission.value.toLowerCase();
+            const nameQuery = searchStudentName.value.toLowerCase();
+            const classFilter = filterStudentClass.value;
+
+            const filtered = allStudents.filter(student => {
+                const matchesAdmission = student.admission_number.toLowerCase().includes(admissionQuery);
+                const matchesName = student.full_name.toLowerCase().includes(nameQuery);
+                const matchesClass = classFilter === '' || student.class === classFilter;
+                return matchesAdmission && matchesName && matchesClass;
+            });
+            renderStudents(filtered);
+        }
+
+        searchStudentAdmission.addEventListener('input', filterStudents);
+        searchStudentName.addEventListener('input', filterStudents);
+        filterStudentClass.addEventListener('change', filterStudents);
+
+        addStudentForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(addStudentForm);
+            const studentData = Object.fromEntries(formData.entries());
+            studentData.year = parseInt(studentData.year); // Ensure year is a number
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/students`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(studentData)
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    showMessage('Student added successfully!');
+                    addStudentForm.reset();
+                    loadStudents(); // Reload students to show the new entry
+                } else {
+                    showMessage(`Error: ${result.message}`, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding student:', error);
+                    showMessage('Failed to add student.', 'error');
+                }
+            });
+
+            function addStudentActionListeners() {
+                document.querySelectorAll('.edit-student-btn').forEach(button => {
+                    button.addEventListener('click', (e) => openEditStudentModal(e.target.dataset.admission));
+                });
+                document.querySelectorAll('.delete-student-btn').forEach(button => {
+                    button.addEventListener('click', (e) => deleteStudent(e.target.dataset.admission));
+                });
+            }
+
+            async function deleteStudent(admissionNumber) {
+                if (!confirm(`Are you sure you want to delete student ${admissionNumber}? This action cannot be undone.`)) {
+                    return;
+                }
+                try {
+                    const response = await fetch(`${API_BASE_URL}/students/${admissionNumber}`, {
+                        method: 'DELETE'
+                    });
+                    const result = await response.json();
+                    if (response.ok) {
+                        showMessage('Student deleted successfully!');
+                        loadStudents();
+                    } else {
+                        showMessage(`Error: ${result.message}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Error deleting student:', error);
+                    showMessage('Failed to delete student.', 'error');
+                }
+            }
+
+            // --- Edit Student Modal ---
+            const editStudentModal = document.getElementById('editStudentModal');
+            const closeEditModalButton = editStudentModal.querySelector('.close-button');
+            const editStudentForm = document.getElementById('edit-student-form');
+
+            closeEditModalButton.addEventListener('click', () => {
+                editStudentModal.style.display = 'none';
+            });
+
+            window.addEventListener('click', (event) => {
+                if (event.target === editStudentModal) {
+                    editStudentModal.style.display = 'none';
+                }
+            });
+
+            async function openEditStudentModal(admissionNumber) {
+                try {
+                    const student = allStudents.find(s => s.admission_number === admissionNumber);
+                    if (!student) {
+                        showMessage('Student not found for editing.', 'error');
+                        return;
+                    }
+
+                    document.getElementById('edit_admission_number').value = student.admission_number;
+                    document.getElementById('edit_full_name').value = student.full_name;
+                    document.getElementById('edit_class').value = student.class;
+                    document.getElementById('edit_gender').value = student.gender;
+                    document.getElementById('edit_guardian_name').value = student.guardian_name || '';
+                    document.getElementById('edit_contact').value = student.contact || '';
+                    document.getElementById('edit_student_term').value = student.term;
+                    document.getElementById('edit_student_year').value = student.year;
+
+                    editStudentModal.style.display = 'flex'; // Use flex to center
+                } catch (error) {
+                    console.error('Error opening edit modal:', error);
+                    showMessage('Failed to prepare student data for editing.', 'error');
+                }
+            }
+
+            editStudentForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const admissionNumber = document.getElementById('edit_admission_number').value;
+                const formData = new FormData(editStudentForm);
+                const updatedStudentData = Object.fromEntries(formData.entries());
+                updatedStudentData.year = parseInt(updatedStudentData.year);
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/students/${admissionNumber}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(updatedStudentData)
+                    });
+                    const result = await response.json();
+                    if (response.ok) {
+                        showMessage('Student updated successfully!');
+                        editStudentModal.style.display = 'none';
+                        loadStudents(); // Reload students to show updated data
+                    } else {
+                        showMessage(`Error: ${result.message}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Error updating student:', error);
+                    showMessage('Failed to update student.', 'error');
+                }
+            });
+
+
+            // --- Term Fee Payment Functions ---
+            const searchTermFeeBtn = document.getElementById('search-term-fee-btn');
+            const termFeeDetailsDiv = document.getElementById('term-fee-details');
+            const processTermPaymentForm = document.getElementById('process-term-payment-form');
+
+            searchTermFeeBtn.addEventListener('click', async () => {
+                const admissionNo = document.getElementById('term-payment-admission-no').value.trim();
+                const term = document.getElementById('term-payment-term').value;
+                const year = document.getElementById('term-payment-year').value;
+
+                if (!admissionNo || !term || !year) {
+                    showMessage('Please enter Admission Number, Term, and Year for Term Fee.', 'error');
+                    return;
+                }
+
+                try {
+                    const studentResponse = await fetch(`${API_BASE_URL}/students`);
+                    const allStudentsData = await studentResponse.json();
+                    const student = allStudentsData.find(s => s.admission_number === admissionNo);
+
+                    if (!student) {
+                        showMessage('Student not found. Please check the admission number.', 'error');
+                        termFeeDetailsDiv.classList.add('hidden');
+                        return;
+                    }
+
+                    const response = await fetch(`${API_BASE_URL}/student-fees/${admissionNo}/term/${term}/${year}`);
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        document.getElementById('term-fee-student-name').textContent = student.full_name;
+                        document.getElementById('term-fee-admission-display').textContent = student.admission_number;
+                        document.getElementById('term-fee-student-class').textContent = student.class;
+                        document.getElementById('term-fee-display-term').textContent = data.term;
+                        document.getElementById('term-fee-display-year').textContent = data.year;
+                        document.getElementById('term-fee-base-fee').textContent = formatCurrency(data.base_fee);
+                        document.getElementById('term-fee-carried-forward').textContent = formatCurrency(data.balance_carried_forward);
+                        document.getElementById('term-fee-credit-balance').textContent = formatCurrency(data.credit_balance); // Display credit balance
+                        document.getElementById('term-fee-total-due').textContent = formatCurrency(data.total_due);
+                        document.getElementById('term-fee-paid-amount').textContent = formatCurrency(data.paid_amount);
+                        document.getElementById('term-fee-outstanding-balance').textContent = formatCurrency(data.outstanding_balance);
+                        document.getElementById('term-payment-amount').value = data.outstanding_balance > 0 ? data.outstanding_balance : ''; // Pre-fill with outstanding
+                        termFeeDetailsDiv.classList.remove('hidden');
+                    } else {
+                        showMessage(`Error fetching term fee details: ${data.message}`, 'error');
+                        termFeeDetailsDiv.classList.add('hidden');
+                    }
+                } catch (error) {
+                    console.error('Error searching term fee:', error);
+                    showMessage('Failed to fetch term fee details.', 'error');
+                    termFeeDetailsDiv.classList.add('hidden');
+                }
+            });
+
+            processTermPaymentForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const admissionNo = document.getElementById('term-payment-admission-no').value.trim();
+                const term = document.getElementById('term-payment-term').value;
+                const year = document.getElementById('term-payment-year').value;
+                const amountPaid = parseFloat(document.getElementById('term-payment-amount').value);
+
+                if (isNaN(amountPaid) || amountPaid <= 0) {
+                    showMessage('Please enter a valid amount to pay.', 'error');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/payments`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            admission_number: admissionNo,
+                            fee_type: 'term',
+                            amount_paid: amountPaid,
+                            term: term,
+                            year: year
+                        })
+                    });
+                    const result = await response.json();
+                    if (response.ok) {
+                        showMessage('Term payment processed successfully!');
+                        // Update the displayed outstanding balance and credit balance
+                        document.getElementById('term-fee-outstanding-balance').textContent = formatCurrency(result.newOutstandingBalance);
+                        document.getElementById('term-fee-credit-balance').textContent = formatCurrency(result.newCreditBalance);
+                        document.getElementById('term-payment-amount').value = result.newOutstandingBalance > 0 ? result.newOutstandingBalance : ''; // Update pre-fill
+                        // Re-fetch details to update paid amount accurately
+                        searchTermFeeBtn.click(); // Simulate click to refresh details
+                    } else {
+                        showMessage(`Error: ${result.message}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Error processing term payment:', error);
+                    showMessage('Failed to process term payment.', 'error');
+                }
+            });
+
+            // --- Remedial Fee Payment Functions ---
+            const searchRemedialFeeBtn = document.getElementById('search-remedial-fee-btn');
+            const remedialFeeDetailsDiv = document.getElementById('remedial-fee-details');
+            const processRemedialPaymentForm = document.getElementById('process-remedial-payment-form');
+
+            searchRemedialFeeBtn.addEventListener('click', async () => {
+                const admissionNo = document.getElementById('remedial-payment-admission-no').value.trim();
+                const term = document.getElementById('remedial-payment-term').value;
+                const year = document.getElementById('remedial-payment-year').value;
+
+                if (!admissionNo || !term || !year) {
+                    showMessage('Please enter Admission Number, Term, and Year for Remedial Fee.', 'error');
+                    return;
+                }
+
+                try {
+                    const studentResponse = await fetch(`${API_BASE_URL}/students`);
+                    const allStudentsData = await studentResponse.json();
+                    const student = allStudentsData.find(s => s.admission_number === admissionNo);
+
+                    if (!student) {
+                        showMessage('Student not found. Please check the admission number.', 'error');
+                        remedialFeeDetailsDiv.classList.add('hidden');
+                        return;
+                    }
+
+                    const response = await fetch(`${API_BASE_URL}/student-fees/${admissionNo}/remedial/${term}/${year}`);
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        document.getElementById('remedial-fee-student-name').textContent = student.full_name;
+                        document.getElementById('remedial-fee-admission-display').textContent = student.admission_number;
+                        document.getElementById('remedial-fee-student-class').textContent = student.class;
+                        document.getElementById('remedial-fee-display-term').textContent = data.term;
+                        document.getElementById('remedial-fee-display-year').textContent = data.year;
+                        document.getElementById('remedial-fee-base-fee').textContent = formatCurrency(data.base_fee);
+                        document.getElementById('remedial-fee-carried-forward').textContent = formatCurrency(data.balance_carried_forward);
+                        document.getElementById('remedial-fee-credit-balance').textContent = formatCurrency(data.credit_balance); // Display credit balance
+                        document.getElementById('remedial-fee-total-due').textContent = formatCurrency(data.total_due);
+                        document.getElementById('remedial-fee-paid-amount').textContent = formatCurrency(data.paid_amount);
+                        document.getElementById('remedial-fee-outstanding-balance').textContent = formatCurrency(data.outstanding_balance);
+                        document.getElementById('remedial-payment-amount').value = data.outstanding_balance > 0 ? data.outstanding_balance : ''; // Pre-fill with outstanding
+                        remedialFeeDetailsDiv.classList.remove('hidden');
+                    } else {
+                        showMessage(`Error fetching remedial fee details: ${data.message}`, 'error');
+                        remedialFeeDetailsDiv.classList.add('hidden');
+                    }
+                } catch (error) {
+                    console.error('Error searching remedial fee:', error);
+                    showMessage('Failed to fetch remedial fee details.', 'error');
+                    remedialFeeDetailsDiv.classList.add('hidden');
+                }
+            });
+
+            processRemedialPaymentForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const admissionNo = document.getElementById('remedial-payment-admission-no').value.trim();
+                const term = document.getElementById('remedial-payment-term').value;
+                const year = document.getElementById('remedial-payment-year').value;
+                const amountPaid = parseFloat(document.getElementById('remedial-payment-amount').value);
+
+                if (isNaN(amountPaid) || amountPaid <= 0) {
+                    showMessage('Please enter a valid amount to pay.', 'error');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/payments`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            admission_number: admissionNo,
+                            fee_type: 'remedial',
+                            amount_paid: amountPaid,
+                            term: term,
+                            year: year
+                        })
+                    });
+                    const result = await response.json();
+                    if (response.ok) {
+                        showMessage('Remedial payment processed successfully!');
+                        document.getElementById('remedial-fee-outstanding-balance').textContent = formatCurrency(result.newOutstandingBalance);
+                        document.getElementById('remedial-fee-credit-balance').textContent = formatCurrency(result.newCreditBalance);
+                        document.getElementById('remedial-payment-amount').value = result.newOutstandingBalance > 0 ? result.newOutstandingBalance : ''; // Update pre-fill
+                        searchRemedialFeeBtn.click(); // Simulate click to refresh details
+                    } else {
+                        showMessage(`Error: ${result.message}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Error processing remedial payment:', error);
+                    showMessage('Failed to process remedial payment.', 'error');
+                }
+            });
+
+            // --- Update Term Fee Functions ---
+            const updateTermFeeForm = document.getElementById('update-term-fee-form');
+            updateTermFeeForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const term = document.getElementById('update-term-fee-term').value;
+                const year = parseInt(document.getElementById('update-term-fee-year').value);
+                const amount = parseFloat(document.getElementById('update-term-fee-amount').value);
+
+                if (!term || !year || isNaN(amount) || amount < 0) {
+                    showMessage('Please fill all fields correctly.', 'error');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/fee-updates/term`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ term, year, amount })
+                    });
+                    const result = await response.json();
+                    if (response.ok) {
+                        showMessage(result.message);
+                        updateTermFeeForm.reset();
+                    } else {
+                        showMessage(`Error: ${result.message}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Error updating term fee:', error);
+                    showMessage('Failed to update term fee.', 'error');
+                }
+            });
+
+            // --- Update Remedial Fee Functions ---
+            const updateRemedialFeeForm = document.getElementById('update-remedial-fee-form');
+            updateRemedialFeeForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const term = document.getElementById('update-remedial-fee-term').value;
+                const year = parseInt(document.getElementById('update-remedial-fee-year').value);
+                const amount = parseFloat(document.getElementById('update-remedial-fee-amount').value);
+
+                if (!term || !year || isNaN(amount) || amount < 0) {
+                    showMessage('Please fill all fields correctly.', 'error');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/fee-updates/remedial`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ term, year, amount })
+                    });
+                    const result = await response.json();
+                    if (response.ok) {
+                        showMessage(result.message);
+                        updateRemedialFeeForm.reset();
+                    } else {
+                        showMessage(`Error: ${result.message}`, 'error');
+                    }
+                } catch (error) {
+                    console.error('Error updating remedial fee:', error);
+                    showMessage('Failed to update remedial fee.', 'error');
+                }
+            });
+
+            // --- Class Reports Functions (NEW) ---
+            const generateClassReportBtn = document.getElementById('generate-class-report-btn');
+            const classReportResultsDiv = document.getElementById('class-report-results');
+            const classSummaryTableBody = document.getElementById('class-summary-table-body');
+            const classRankingTableBody = document.getElementById('class-ranking-table-body');
+            const downloadClassReportBtn = document.getElementById('download-class-report-btn');
+
+            let currentClassReportData = null; // To store data for PDF generation
+
+            generateClassReportBtn.addEventListener('click', async () => {
+                const term = document.getElementById('class-report-term').value;
+                const year = document.getElementById('class-report-year').value;
+
+                if (!term || !year) {
+                    showMessage('Please select a Term and Year for the Class Report.', 'error');
+                    return;
+                }
+
+                const fetchUrl = `${API_BASE_URL}/reports/class-summary?term=${encodeURIComponent(term)}&year=${year}`;
+                console.log('Fetching class summary from:', fetchUrl); // Debugging log
+
+                try {
+                    const response = await fetch(fetchUrl);
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        currentClassReportData = data; // Store for PDF
+                        document.getElementById('class-report-display-term').textContent = term;
+                        document.getElementById('class-report-display-year').textContent = year;
+
+                        // Render Class Summary
+                        classSummaryTableBody.innerHTML = '';
+                        if (data.classSummaries.length === 0) {
+                            classSummaryTableBody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-gray-500">No class data found for this term/year.</td></tr>';
+                        } else {
+                            data.classSummaries.forEach(cls => {
+                                const row = classSummaryTableBody.insertRow();
+                                row.innerHTML = `
+                                    <td class="px-6 py-4 whitespace-nowrap">${cls.class}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(cls.total_due)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(cls.total_paid)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(cls.total_outstanding)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(cls.total_credit)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(cls.net_outstanding)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${cls.payment_performance_percentage}%</td>
+                                `;
+                            });
+                        }
+
+                        // Render Class Ranking
+                        classRankingTableBody.innerHTML = '';
+                        if (data.rankedClasses.length === 0) {
+                            classRankingTableBody.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-gray-500">No class ranking data available.</td></tr>';
+                        } else {
+                            data.rankedClasses.forEach((cls, index) => {
+                                const row = classRankingTableBody.insertRow();
+                                row.innerHTML = `
+                                    <td class="px-6 py-4 whitespace-nowrap">${index + 1}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${cls.class}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${cls.payment_performance_percentage}%</td>
+                                `;
+                            });
+                        }
+
+                        classReportResultsDiv.classList.remove('hidden');
+                    } else {
+                        showMessage(`Error fetching class report: ${data.message}`, 'error');
+                        classReportResultsDiv.classList.add('hidden');
+                        currentClassReportData = null;
+                    }
+                } catch (error) {
+                    console.error('Error generating class report:', error);
+                    showMessage('Failed to generate class report.', 'error');
+                    classReportResultsDiv.classList.add('hidden');
+                    currentClassReportData = null;
+                }
+            });
+
+            downloadClassReportBtn.addEventListener('click', () => {
+                if (!currentClassReportData) {
+                    showMessage('No class report data to download.', 'error');
+                    return;
+                }
+                generateClassReportPDF(currentClassReportData, document.getElementById('class-report-term').value, document.getElementById('class-report-year').value);
+            });
+
+            // --- Student Fee Status Functions (NEW) ---
+            const generateStudentStatusBtn = document.getElementById('generate-student-status-btn');
+            const studentStatusResultsDiv = document.getElementById('student-status-results');
+            const studentStatusTableBody = document.getElementById('student-status-table-body');
+            const downloadStudentStatusBtn = document.getElementById('download-student-status-btn');
+
+            let currentStudentStatusData = null; // To store data for PDF generation
+
+            generateStudentStatusBtn.addEventListener('click', async () => {
+                const term = document.getElementById('status-report-term').value;
+                const year = document.getElementById('status-report-year').value;
+                const admissionNo = document.getElementById('status-report-admission-no').value.trim();
+                const studentName = document.getElementById('status-report-name').value.trim();
+                const studentClass = document.getElementById('status-report-class').value;
+
+                if (!term || !year) {
+                    showMessage('Please select Term and Year for the Student Status Report.', 'error');
+                    return;
+                }
+
+                const queryParams = new URLSearchParams({ term, year });
+                if (admissionNo) queryParams.append('admission_number', admissionNo);
+                if (studentName) queryParams.append('full_name', studentName);
+                if (studentClass) queryParams.append('class', studentClass);
+
+                const fetchUrl = `${API_BASE_URL}/reports/student-status?${queryParams.toString()}`;
+                console.log('Fetching student status from:', fetchUrl); // Debugging log
+
+                try {
+                    const response = await fetch(fetchUrl);
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        currentStudentStatusData = data; // Store for PDF
+                        document.getElementById('status-display-term').textContent = term;
+                        document.getElementById('status-display-year').textContent = year;
+
+                        studentStatusTableBody.innerHTML = '';
+                        if (data.length === 0) {
+                            studentStatusTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-gray-500">No student status found for the selected criteria.</td></tr>';
+                        } else {
+                            data.forEach(student => {
+                                const row = studentStatusTableBody.insertRow();
+                                let statusClass = '';
+                                let statusText = '';
+
+                                if (student.total_outstanding > 0) {
+                                    statusClass = 'status-arrears';
+                                    statusText = 'Arrears';
+                                } else if (student.total_credit > 0) {
+                                    statusClass = 'status-credit';
+                                    statusText = 'Credit';
+                                } else {
+                                    statusClass = 'status-clear';
+                                    statusText = 'Completed';
+                                }
+
+                                row.className = statusClass; // Apply background color
+
+                                row.innerHTML = `
+                                    <td class="px-6 py-4 whitespace-nowrap">${student.admission_number}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${student.full_name}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${student.class}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(student.total_outstanding)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(student.total_credit)}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap font-semibold">${statusText}</td>
+                                `;
+                            });
+                        }
+                        studentStatusResultsDiv.classList.remove('hidden');
+                    } else {
+                        showMessage(`Error fetching student status report: ${data.message}`, 'error');
+                        studentStatusResultsDiv.classList.add('hidden');
+                        currentStudentStatusData = null;
+                    }
+                } catch (error) {
+                    console.error('Error generating student status report:', error);
+                    showMessage('Failed to generate student status report.', 'error');
+                    studentStatusResultsDiv.classList.add('hidden');
+                    currentStudentStatusData = null;
+                }
+            });
+
+            downloadStudentStatusBtn.addEventListener('click', () => {
+                if (!currentStudentStatusData) {
+                    showMessage('No student status data to download.', 'error');
+                    return;
+                }
+                generateStudentStatusPDF(currentStudentStatusData, document.getElementById('status-report-term').value, document.getElementById('status-report-year').value);
+            });
+
+
+            // --- Payment History Section (Existing Reports) ---
+            const generateReportBtn = document.getElementById('generate-report-btn');
+            const reportResultsDiv = document.getElementById('report-results');
+            const paymentHistoryTableBody = document.getElementById('payment-history-table-body');
+            const downloadPaymentReceiptBtn = document.getElementById('download-payment-receipt-btn');
+            const downloadFeeSummaryBtn = document.getElementById('download-fee-summary-btn');
+
+            let currentReportData = null; // To store data for PDF generation
+
+            generateReportBtn.addEventListener('click', async () => {
+                const admissionNo = document.getElementById('report-admission-no').value.trim();
+                const term = document.getElementById('report-term').value;
+                const year = document.getElementById('report-year').value;
+
+                if (!admissionNo) {
+                    showMessage('Please enter an Admission Number to generate a report.', 'error');
+                    return;
+                }
+
+                try {
+                    // Fetch student details
+                    const studentResponse = await fetch(`${API_BASE_URL}/students`);
+                    const allStudentsData = await studentResponse.json();
+                    const student = allStudentsData.find(s => s.admission_number === admissionNo);
+
+                    if (!student) {
+                        showMessage('Student not found. Please check the admission number.', 'error');
+                        reportResultsDiv.classList.add('hidden');
+                        return;
+                    }
+
+                    document.getElementById('report-student-name').textContent = student.full_name;
+                    document.getElementById('report-student-admission').textContent = student.admission_number;
+
+                    // Fetch payment history
+                    let paymentHistoryUrl = `${API_BASE_URL}/reports/payment-history/${admissionNo}`;
+                    const queryParams = [];
+                    if (term) queryParams.push(`term=${encodeURIComponent(term)}`);
+                    if (year) queryParams.push(`year=${encodeURIComponent(year)}`);
+                    if (queryParams.length > 0) {
+                        paymentHistoryUrl += `?${queryParams.join('&')}`;
+                    }
+
+                    const paymentHistoryResponse = await fetch(paymentHistoryUrl);
+                    const paymentHistory = await paymentHistoryResponse.json();
+
+                    if (!paymentHistoryResponse.ok) {
+                        showMessage(`Error fetching payment history: ${paymentHistory.message}`, 'error');
+                        reportResultsDiv.classList.add('hidden');
+                        return;
+                    }
+
+                    paymentHistoryTableBody.innerHTML = '';
+                    if (paymentHistory.length === 0) {
+                        paymentHistoryTableBody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-gray-500">No payment history found for the selected criteria.</td></tr>';
+                    } else {
+                        paymentHistory.forEach(payment => {
+                            const row = paymentHistoryTableBody.insertRow();
+                            row.innerHTML = `
+                                <td class="px-6 py-4 whitespace-nowrap">${payment.id}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${payment.fee_type}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${formatCurrency(payment.amount_paid)}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${new Date(payment.payment_date).toLocaleString()}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${payment.term}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${payment.year}</td>
+                            `;
+                        });
+                    }
+
+                    // Fetch fee summary for PDF
+                    // Use the term/year from the report filters if provided, otherwise use student's current term/year
+                    const summaryTerm = term || student.term;
+                    const summaryYear = year || student.year;
+
+                    const feeSummaryResponse = await fetch(`${API_BASE_URL}/reports/fee-summary/${admissionNo}/${summaryTerm}/${summaryYear}`);
+                    const feeSummary = await feeSummaryResponse.json();
+                    if (!feeSummaryResponse.ok) {
+                        showMessage(`Error fetching fee summary for PDF: ${feeSummary.message}`, 'error');
+                        currentReportData = null;
+                    } else {
+                        currentReportData = { student, paymentHistory, feeSummary };
+                    }
+
+                    reportResultsDiv.classList.remove('hidden');
+
+                } catch (error) {
+                    console.error('Error generating report:', error);
+                    showMessage('Failed to generate report.', 'error');
+                    reportResultsDiv.classList.add('hidden');
+                    currentReportData = null;
+                }
+            });
+
+            downloadPaymentReceiptBtn.addEventListener('click', () => {
+                if (!currentReportData || currentReportData.paymentHistory.length === 0) {
+                    showMessage('No payment history to generate receipt.', 'error');
+                    return;
+                }
+                generatePaymentReceiptPDF(currentReportData.student, currentReportData.paymentHistory);
+            });
+
+            downloadFeeSummaryBtn.addEventListener('click', () => {
+                if (!currentReportData || !currentReportData.feeSummary) {
+                    showMessage('No fee summary data to generate report.', 'error');
+                    return;
+                }
+                generateFeeSummaryPDF(currentReportData.feeSummary);
+            });
+
+
+            // --- PDF Generation Functions (using jsPDF) ---
+            function generatePaymentReceiptPDF(student, payments) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                doc.setFontSize(18);
+                doc.text("Payment Receipt", 14, 22);
+
+                doc.setFontSize(12);
+                doc.text(`Student Name: ${student.full_name}`, 14, 32);
+                doc.text(`Admission No: ${student.admission_number}`, 14, 39);
+                doc.text(`Class: ${student.class}`, 14, 46);
+                doc.text(`Date Generated: ${new Date().toLocaleDateString()}`, 14, 53);
+
+                const tableColumn = ["Payment ID", "Fee Type", "Amount Paid", "Payment Date", "Term", "Year"];
+                const tableRows = [];
+
+                payments.forEach(payment => {
+                    const paymentDate = new Date(payment.payment_date).toLocaleString();
+                    tableRows.push([
+                        payment.id,
+                        payment.fee_type,
+                        formatCurrency(payment.amount_paid),
+                        paymentDate,
+                        payment.term,
+                        payment.year
+                    ]);
+                });
+
+                doc.autoTable({
+                    head: [tableColumn],
+                    body: tableRows,
+                    startY: 60,
+                    theme: 'striped',
+                    headStyles: { fillColor: [74, 144, 226] }, // Tailwind blue-500
+                    styles: { fontSize: 10, cellPadding: 3 },
+                    columnStyles: {
+                        0: { cellWidth: 20 },
+                        1: { cellWidth: 25 },
+                        2: { cellWidth: 30 },
+                        3: { cellWidth: 45 },
+                        4: { cellWidth: 20 },
+                        5: { cellWidth: 20 }
+                    }
+                });
+
+                doc.save(`Payment_Receipt_${student.admission_number}.pdf`);
+            }
+
+            function generateFeeSummaryPDF(feeSummary) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                const student = feeSummary.student;
+                const termFee = feeSummary.termFee;
+                const remedialFee = feeSummary.remedialFee;
+                const paymentHistory = feeSummary.paymentHistory;
+
+                doc.setFontSize(18);
+                doc.text("Fee Summary Report", 14, 22);
+
+                doc.setFontSize(12);
+                doc.text(`Student Name: ${student.full_name}`, 14, 32);
+                doc.text(`Admission No: ${student.admission_number}`, 14, 39);
+                doc.text(`Class: ${student.class}`, 14, 46);
+                doc.text(`Term: ${termFee ? termFee.term : 'N/A'}`, 14, 53);
+                doc.text(`Year: ${termFee ? termFee.year : 'N/A'}`, 14, 60);
+                doc.text(`Date Generated: ${new Date().toLocaleDateString()}`, 14, 67);
+
+                let yPos = 75;
+
+                // Term Fee Summary
+                doc.setFontSize(14);
+                doc.text("Term Fee Details", 14, yPos + 10);
+                yPos += 15;
+                if (termFee) {
+                    doc.setFontSize(10);
+                    doc.text(`Base Fee: ${formatCurrency(termFee.base_fee)}`, 14, yPos + 5);
+                    doc.text(`Balance Carried Forward (Debt): ${formatCurrency(termFee.balance_carried_forward)}`, 14, yPos + 12);
+                    doc.text(`Credit Carried Forward (Overpayment): ${formatCurrency(termFee.credit_balance)}`, 14, yPos + 19); // Display credit balance
+                    doc.text(`Total Due: ${formatCurrency(termFee.total_due)}`, 14, yPos + 26);
+                    doc.text(`Paid Amount: ${formatCurrency(termFee.paid_amount)}`, 14, yPos + 33);
+                    doc.text(`Outstanding Balance: ${formatCurrency(termFee.outstanding_balance)}`, 14, yPos + 40);
+                    yPos += 47;
+                } else {
+                    doc.text("No Term Fee record found for this term/year.", 14, yPos + 5);
+                    yPos += 10;
+                }
+
+                // Remedial Fee Summary
+                doc.setFontSize(14);
+                doc.text("Remedial Fee Details", 14, yPos + 10);
+                yPos += 15;
+                if (remedialFee) {
+                    doc.setFontSize(10);
+                    doc.text(`Base Fee: ${formatCurrency(remedialFee.base_fee)}`, 14, yPos + 5);
+                    doc.text(`Balance Carried Forward (Debt): ${formatCurrency(remedialFee.balance_carried_forward)}`, 14, yPos + 12);
+                    doc.text(`Credit Carried Forward (Overpayment): ${formatCurrency(remedialFee.credit_balance)}`, 14, yPos + 19); // Display credit balance
+                    doc.text(`Total Due: ${formatCurrency(remedialFee.total_due)}`, 14, yPos + 26);
+                    doc.text(`Paid Amount: ${formatCurrency(remedialFee.paid_amount)}`, 14, yPos + 33);
+                    doc.text(`Outstanding Balance: ${formatCurrency(remedialFee.outstanding_balance)}`, 14, yPos + 40);
+                    yPos += 47;
+                } else {
+                    doc.text("No Remedial Fee record found for this term/year.", 14, yPos + 5);
+                    yPos += 10;
+                }
+
+                // Payment History for this term/year
+                doc.setFontSize(14);
+                doc.text("Payments Made (Current Term/Year)", 14, yPos + 10);
+                yPos += 15;
+
+                const tableColumn = ["Payment ID", "Fee Type", "Amount Paid", "Payment Date"];
+                const tableRows = [];
+
+                if (paymentHistory.length > 0) {
+                    paymentHistory.forEach(payment => {
+                        const paymentDate = new Date(payment.payment_date).toLocaleString();
+                        tableRows.push([
+                            payment.id,
+                            payment.fee_type,
+                            formatCurrency(payment.amount_paid),
+                            paymentDate
+                        ]);
+                    });
+
+                    doc.autoTable({
+                        head: [tableColumn],
+                        body: tableRows,
+                        startY: yPos,
+                        theme: 'striped',
+                        headStyles: { fillColor: [74, 144, 226] },
+                        styles: { fontSize: 9, cellPadding: 2 },
+                        columnStyles: {
+                            0: { cellWidth: 20 },
+                            1: { cellWidth: 25 },
+                            2: { cellWidth: 30 },
+                            3: { cellWidth: 45 }
+                        }
+                    });
+                } else {
+                    doc.text("No payments recorded for this term/year.", 14, yPos + 5);
+                }
+
+                doc.save(`Fee_Summary_${student.admission_number}_${termFee ? termFee.term : 'N/A'}_${termFee ? termFee.year : 'N/A'}.pdf`);
+            }
+
+            function generateClassReportPDF(data, term, year) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                doc.setFontSize(18);
+                doc.text(`Class Fee Summary & Ranking - ${term}, ${year}`, 14, 22);
+                doc.setFontSize(10);
+                doc.text(`Date Generated: ${new Date().toLocaleDateString()}`, 14, 29);
+
+                let yPos = 40;
+
+                // Class Summary Table
+                doc.setFontSize(14);
+                doc.text("Class Fee Summary", 14, yPos);
+                yPos += 10;
+
+                const summaryColumns = ["Class", "Total Due", "Total Paid", "Outstanding", "Credit", "Net Outstanding", "Performance (%)"];
+                const summaryRows = data.classSummaries.map(cls => [
+                    cls.class,
+                    formatCurrency(cls.total_due),
+                    formatCurrency(cls.total_paid),
+                    formatCurrency(cls.total_outstanding),
+                    formatCurrency(cls.total_credit),
+                    formatCurrency(cls.net_outstanding),
+                    `${cls.payment_performance_percentage}%`
+                ]);
+
+                doc.autoTable({
+                    head: [summaryColumns],
+                    body: summaryRows,
+                    startY: yPos,
+                    theme: 'striped',
+                    headStyles: { fillColor: [74, 144, 226] },
+                    styles: { fontSize: 9, cellPadding: 2 },
+                    columnStyles: {
+                        0: { cellWidth: 20 },
+                        1: { cellWidth: 25 },
+                        2: { cellWidth: 25 },
+                        3: { cellWidth: 25 },
+                        4: { cellWidth: 25 },
+                        5: { cellWidth: 30 },
+                        6: { cellWidth: 30 }
+                    }
+                });
+
+                yPos = doc.autoTable.previous.finalY + 20;
+
+                // Class Ranking Table
+                doc.setFontSize(14);
+                doc.text("Class Payment Performance Ranking", 14, yPos);
+                yPos += 10;
+
+                const rankingColumns = ["Rank", "Class", "Payment Performance (%)"];
+                const rankingRows = data.rankedClasses.map((cls, index) => [
+                    index + 1,
+                    cls.class,
+                    `${cls.payment_performance_percentage}%`
+                ]);
+
+                doc.autoTable({
+                    head: [rankingColumns],
+                    body: rankingRows,
+                    startY: yPos,
+                    theme: 'striped',
+                    headStyles: { fillColor: [74, 144, 226] },
+                    styles: { fontSize: 9, cellPadding: 2 },
+                    columnStyles: {
+                        0: { cellWidth: 20 },
+                        1: { cellWidth: 40 },
+                        2: { cellWidth: 50 }
+                    }
+                });
+
+                doc.save(`Class_Report_${term}_${year}.pdf`);
+            }
+
+            function generateStudentStatusPDF(students, term, year) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                doc.setFontSize(18);
+                doc.text(`Student Fee Status Report - ${term}, ${year}`, 14, 22);
+                doc.setFontSize(10);
+                doc.text(`Date Generated: ${new Date().toLocaleDateString()}`, 14, 29);
+
+                let yPos = 40;
+
+                const tableColumns = ["Admission No.", "Full Name", "Class", "Outstanding", "Credit", "Status"];
+                const tableRows = students.map(student => {
+                    let statusText = '';
+                    if (student.total_outstanding > 0) {
+                        statusText = 'Arrears';
+                    } else if (student.total_credit > 0) {
+                        statusText = 'Credit';
+                    } else {
+                        statusText = 'Completed';
+                    }
+                    return [
+                        student.admission_number,
+                        student.full_name,
+                        student.class,
+                        formatCurrency(student.total_outstanding),
+                        formatCurrency(student.total_credit),
+                        statusText
+                    ];
+                });
+
+                doc.autoTable({
+                    head: [tableColumns],
+                    body: tableRows,
+                    startY: yPos,
+                    theme: 'striped',
+                    headStyles: { fillColor: [74, 144, 226] },
+                    styles: { fontSize: 9, cellPadding: 2 },
+                    columnStyles: {
+                        0: { cellWidth: 25 },
+                        1: { cellWidth: 40 },
+                        2: { cellWidth: 20 },
+                        3: { cellWidth: 30 },
+                        4: { cellWidth: 30 },
+                        5: { cellWidth: 25 }
+                    }
+                });
+
+                doc.save(`Student_Status_Report_${term}_${year}.pdf`);
+            }
+        </script>
+    </body>
+    </html>
